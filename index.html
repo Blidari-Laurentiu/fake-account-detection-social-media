@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard — Identificarea Conturilor False pe Rețele Sociale</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Dashboard — <span>Identificarea Conturilor False</span> pe Rețele Sociale</h1>
+    <div class="subtitle">Procesarea și analiza datelor · Teză de licență · 10.011 utilizatori analizați</div>
+  </div>
+  <span class="badge">Live</span>
+</div>
+
+<nav class="nav">
+  <div class="tab active" onclick="showTab('overview', this)">📊 Prezentare generală</div>
+  <div class="tab" onclick="showTab('features', this)">🔬 Caracteristici</div>
+  <div class="tab" onclick="showTab('models', this)">🤖 Comparare modele</div>
+  <div class="tab" onclick="showTab('data', this)">📋 Date brute</div>
+</nav>
+
+<!-- ══ TAB 1 ══ -->
+<div id="tab-overview" class="content section active">
+  <div class="sec-title">Prezentare generală a dataset-ului</div>
+  <div class="sec-sub">Dataset sintetic cu 10.011 utilizatori și 8 atribute comportamentale · distribuție echilibrată fake/real</div>
+
+  <div class="grid-4">
+    <div class="card kpi-blue">
+      <div class="card-title">Total utilizatori</div>
+      <div class="card-value">10.011</div>
+      <div class="card-sub">înregistrări unice</div>
+    </div>
+    <div class="card kpi-red">
+      <div class="card-title">Conturi false</div>
+      <div class="card-value">5.039</div>
+      <div class="card-sub">50,3% din total</div>
+    </div>
+    <div class="card kpi-green">
+      <div class="card-title">Conturi autentice</div>
+      <div class="card-value">4.972</div>
+      <div class="card-sub">49,7% din total</div>
+    </div>
+    <div class="card kpi-yellow">
+      <div class="card-title">Caracteristici</div>
+      <div class="card-value">10</div>
+      <div class="card-sub">incl. 3 derivate</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card tall">
+      <div class="card-label">Distribuția claselor</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="chartDist"></canvas>
+      </div>
+    </div>
+    <div class="card tall">
+      <div class="card-label">Corelația caracteristicilor cu eticheta isFake</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chartCorr"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Medii per clasă — caracteristici comportamentale</div>
+    <div id="meanBars"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ TAB 2 ══ -->
+<div id="tab-features" class="content section">
+  <div class="sec-title">Analiza caracteristicilor</div>
+  <div class="sec-sub">Importanța relativă și distribuția fiecărei caracteristici în modelul Random Forest</div>
+
+  <div class="grid-2">
+    <div class="card tall">
+      <div class="card-label">Importanța caracteristicilor (Random Forest)</div>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="chartFeat"></canvas>
+      </div>
+    </div>
+    <div class="card tall">
+      <div class="card-label">Observație cheie</div>
+      <div class="info-box" style="margin-bottom:16px;">
+        📌 Importanța caracteristicilor este aproape <strong>uniformă</strong> (~10% fiecare), confirmând că nicio caracteristică nu domină clasificarea — un semnal clar al lipsei de semnal discriminativ.
+      </div>
+      <div class="card-label" style="margin-top:16px;">Distribuție importanță (%)</div>
+      <div id="featBars"></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label">Top caracteristică: commentsPerDay</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--accent)">10.74%</div>
+      <div class="card-sub">importanță în Random Forest</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Cea mai slabă: aggressionRatio</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--muted)">9.53%</div>
+      <div class="card-sub">importanță în Random Forest</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Diferență max–min importanță</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--yellow)">1.21%</div>
+      <div class="card-sub">interval extrem de îngust</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ TAB 3 ══ -->
+<div id="tab-models" class="content section">
+  <div class="sec-title">Compararea modelelor de clasificare</div>
+  <div class="sec-sub">5 algoritmi evaluați pe același split 80/20 cu cross-validare stratificată 5-fold</div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-label">Metrici comparative — toți algoritmii</div>
+    <div class="tbl-wrap">
+      <table id="modelTable">
+        <thead>
+          <tr>
+            <th>Algoritm</th><th>Acuratețe</th><th>F1 (weighted)</th>
+            <th>AUC-ROC</th><th>CV Mean ± Std</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="modelTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card tall">
+      <div class="card-label">Matrice de confuzie — Random Forest (t=0.5)</div>
+      <div class="cm-grid">
+        <div class="cm-cell cm-hdr"></div>
+        <div class="cm-cell cm-hdr">Prezis: Autentic</div>
+        <div class="cm-cell cm-hdr">Prezis: Fals</div>
+        <div class="cm-cell cm-hdr" style="font-size:0.7rem;justify-content:flex-start;width:80px;">Real:<br>Autentic</div>
+        <div class="cm-cell cm-tn"><div class="cm-num">509</div><div class="cm-lbl">TN</div></div>
+        <div class="cm-cell cm-fp"><div class="cm-num">486</div><div class="cm-lbl">FP</div></div>
+        <div class="cm-cell cm-hdr" style="font-size:0.7rem;justify-content:flex-start;width:80px;">Real:<br>Fals</div>
+        <div class="cm-cell cm-fn"><div class="cm-num">535</div><div class="cm-lbl">FN</div></div>
+        <div class="cm-cell cm-tp"><div class="cm-num">473</div><div class="cm-lbl">TP</div></div>
+      </div>
+      <div style="margin-top:16px;font-size:0.79rem;color:var(--muted);line-height:1.7;">
+        <strong style="color:var(--text)">Interpretare:</strong> Performanța este practic aleatoare — numărul de TP și TN este similar cu FP și FN, fără nicio tendință dominantă de clasificare.
+      </div>
+    </div>
+    <div class="card tall">
+      <div class="card-label">Analiza pragului de decizie — Random Forest</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chartThresh"></canvas>
+      </div>
+      <div style="font-size:0.79rem;color:var(--muted);margin-top:12px;line-height:1.6;">
+        Ajustarea pragului nu îmbunătățește F1 real — crește recall-ul artificial prin clasificarea masivă ca fals (t=0.3), dar precizia rămâne ~50%.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Curba AUC-ROC — Random Forest</div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--accent)"></div>Random Forest (AUC=0.4936)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--border)"></div>Clasificator aleator (AUC=0.5)</div>
+    </div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="chartROC"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ TAB 4 ══ -->
+<div id="tab-data" class="content section">
+  <div class="sec-title">Date brute</div>
+  <div class="sec-sub">Primele 200 de înregistrări din dataset-ul de 10.011 utilizatori</div>
+
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="🔍 Caută după ID utilizator..." oninput="filterTable()"/>
+    <label>Clasă:</label>
+    <select id="classFilter" onchange="filterTable()">
+      <option value="all">Toate</option>
+      <option value="1">Fals (1)</option>
+      <option value="0">Autentic (0)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Abuse Report</th><th>Req. Respinse</th><th>Req. Neacceptate</th>
+            <th>Prieteni</th><th>Urmăritori</th><th>Like-uri Necunoscuți</th><th>Comentarii/zi</th><th>Clasă</th>
+          </tr>
+        </thead>
+        <tbody id="rawTbody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;font-size:0.78rem;color:var(--muted)" id="rowCount"></div>
+  </div>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
